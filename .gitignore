@@ -1,0 +1,17 @@
+# Zugangsdaten und Geraeteschluessel, niemals hochladen
+schluessel*.json
+config.json
+*.crt
+*.key
+*.pem
+
+# Lokale Ergebnisse mit Geraeteadressen
+ergebnis.txt
+mqtt_mitschnitt.txt
+plug_ids.json
+
+# SwitchBot-Firmware, urheberrechtlich geschuetzt
+*.bin
+
+.venv/
+__pycache__/

@@ -1,0 +1,4 @@
+PySwitchbot==3.15.1
+bleak==3.1.0
+paho-mqtt==2.2.0
+cryptography==51.0.1

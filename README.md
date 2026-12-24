@@ -1,0 +1,77 @@
+# SwitchBot Plug Mini (EU) am eigenen MQTT-Server
+
+Schaltet einen SwitchBot Plug Mini (EU, W7732300) auf einen eigenen MQTT-Server um. Schalten und Verbrauchswerte laufen danach im Heimnetz, ohne SwitchBot-Cloud. Die Originalfirmware bleibt auf dem Plug, das Gehäuse bleibt zu.
+
+Der Plug hat dafür einen eingebauten, nicht dokumentierten Modus. Die Programme hier richten ihn per Bluetooth ein.
+
+> **Inoffizielles Projekt**, ohne Verbindung zu SwitchBot und ohne Gewähr. Benutzung auf eigenes Risiko. Die Einrichtung setzt den Plug auf Werkszustand zurück.
+
+## Stand
+
+- Mit zwei Plugs und **Firmware 0.8** erprobt. Bei jeder anderen Version brechen die Programme ab, bevor sie etwas schreiben.
+- Geprüft: Umschalten, Schalten, Messwerte, Verhalten nach Stromausfall einstellen, LED-Anzeige.
+- Noch nicht geprüft: Dauerbetrieb über längere Zeit, Genauigkeit der Messwerte, ob Matter danach noch funktioniert.
+
+## Voraussetzungen
+
+- Windows mit Python und Bluetooth, nah am Plug
+- MQTT-Server mit TLS, zum Beispiel Mosquitto, und ein eigener Benutzer für die Plugs
+- SwitchBot-App und SwitchBot-Konto, nur für die Einrichtung
+
+## Vorbereitung
+
+### 1. Zertifikate
+
+Der Plug verbindet sich nur mit TLS und braucht das CA-Zertifikat des Servers (PEM, höchstens 1536 Byte). Eine kleine eigene CA genügt. Unter Linux, die IP-Adresse anpassen:
+
+```sh
+openssl ecparam -name prime256v1 -genkey -noout -out ca.key
+openssl req -x509 -new -key ca.key -sha256 -days 3650 -subj "/CN=Plug MQTT CA" -out ca.crt
+openssl ecparam -name prime256v1 -genkey -noout -out mqtt.key
+openssl req -new -key mqtt.key -subj "/CN=mqtt" -out mqtt.csr
+echo "subjectAltName=IP:192.168.1.10" > san.txt
+openssl x509 -req -in mqtt.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 3650 -sha256 -extfile san.txt -out mqtt.crt
+```
+
+`mqtt.crt` und `mqtt.key` gehören in den MQTT-Server, `ca.crt` in diesen Ordner. `ca.key` bleibt geheim und kommt nirgendwohin.
+
+### 2. Konfiguration
+
+`config.example.json` als `config.json` kopieren und Adresse, Port und Benutzer eintragen. Das Passwort fragt das Programm jedes Mal ab, es wird nicht gespeichert.
+
+## Einrichtung
+
+Am besten ohne angeschlossenes Gerät. Die SwitchBot-App dabei schließen, sonst blockiert sie die Bluetooth-Verbindung.
+
+1. `start.cmd` holt den Bluetooth-Schlüssel aus dem SwitchBot-Konto und zeigt die Firmware. **Nur bei 0.8 weitermachen.**
+2. `einrichten.cmd ruecksetzen` setzt den Plug auf Werkszustand. WLAN, Zeitpläne und Schlüssel sind danach gelöscht.
+3. Den Plug innerhalb von etwa 10 Minuten in der App neu hinzufügen. **Ein Firmware-Update ablehnen.** App schließen.
+4. `start.cmd` holt den neuen Schlüssel.
+5. `einrichten.cmd` überträgt die Serverdaten und schaltet um.
+6. **Plug aus- und wieder einstecken.** Vorher verbindet er sich nicht.
+
+Zur Kontrolle zeigt `einrichten.cmd mitlesen` die Meldungen des Plugs. `abfragen`, `ein` und `aus` testen Messwerte und Schalten.
+
+### Warum das Zurücksetzen nötig ist
+
+Fehlt im Speicher des Plugs ein bestimmter Eintrag (`lg-connserv`), verwirft die Firmware nach meiner Code-Analyse beim Start das CA-Zertifikat. Der Plug ist dann im WLAN, meldet sich aber nie beim MQTT-Server, und die LED blinkt. Das Zurücksetzen legt den Eintrag an.
+
+## Bitte beachten
+
+- **`einrichten.cmd zurueck` nur benutzen, wenn du den eigenen MQTT-Server aufgeben willst.** Es löscht auch den Eintrag oben, danach ist die ganze Einrichtung samt App neu nötig.
+- **Kein Firmware-Update.** Version 0.11 hat laut Code denselben Fehler, ist aber nicht erprobt.
+- Laut Code prüft der Plug das Serverzertifikat nicht streng. Das MQTT-Passwort deshalb nirgends sonst verwenden.
+- `schluessel.json` enthält den Bluetooth-Schlüssel im Klartext, wenn du ihn speichern lässt. Die Datei steht in `.gitignore`.
+- `registrieren` war im Test nicht nötig, `reparieren` hat nicht geholfen. Beide sind nur für Versuche da.
+
+## Protokoll
+
+Aufbau der MQTT-Nachrichten, Befehle und Messwerte: [docs/PROTOKOLL.md](docs/PROTOKOLL.md)
+
+## Tests
+
+Laufen ohne Bluetooth, Netzwerk und Plug:
+
+```powershell
+.venv\Scripts\python.exe -m unittest discover tests
+```
