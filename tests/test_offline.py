@@ -1,5 +1,7 @@
 """Tests ohne Bluetooth, ohne Netzwerk und ohne echten Plug: python -m unittest discover tests"""
 import asyncio
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
@@ -42,6 +44,16 @@ class Bluetooth(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 asyncio.run(e.sende(plug, befehl, "Test"))
         plug._send_command.assert_not_called()
+
+    def test_andere_firmware_nur_hinweis(self):
+        for version, erwartet in ((8, 0), (11, 1)):
+            daten = bytes([1] + [0] * 15 + [version])
+            ausgabe = io.StringIO()
+            with (mock.patch.object(e, "sende", mock.AsyncMock(return_value=daten)),
+                  mock.patch.object(e, "_gemeldet", set()), contextlib.redirect_stdout(ausgabe)):
+                asyncio.run(e.pruefe_firmware(None))
+                asyncio.run(e.pruefe_firmware(None))  # zweiter Aufruf meldet nichts mehr
+            self.assertEqual(ausgabe.getvalue().count("HINWEIS"), erwartet)
 
 
 class Dateien(unittest.TestCase):

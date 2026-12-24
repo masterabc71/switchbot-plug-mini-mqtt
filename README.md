@@ -8,7 +8,7 @@ Der Plug hat dafür einen eingebauten, nicht dokumentierten Modus. Die Programme
 
 ## Stand
 
-- Mit zwei Plugs und **Firmware 0.8** erprobt. Bei jeder anderen Version brechen die Programme ab, bevor sie etwas schreiben.
+- **Mit Firmware 0.8 funktioniert alles**, erprobt mit zwei Plugs. **Höhere Firmwareversionen sind nicht getestet.** Die Programme zeigen dann einen Hinweis, brechen aber nicht ab.
 - Geprüft: Umschalten, Schalten, Messwerte, Verhalten nach Stromausfall einstellen, LED-Anzeige.
 - Noch nicht geprüft: Dauerbetrieb über längere Zeit, Genauigkeit der Messwerte, ob Matter danach noch funktioniert.
 
@@ -52,9 +52,9 @@ openssl x509 -req -in mqtt.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 36
 
 Am besten ohne angeschlossenes Gerät. Die SwitchBot-App dabei schließen, sonst blockiert sie die Bluetooth-Verbindung.
 
-1. `start.cmd` holt den Bluetooth-Schlüssel aus dem SwitchBot-Konto und zeigt die Firmware. **Nur bei 0.8 weitermachen.**
+1. `start.cmd` holt den Bluetooth-Schlüssel aus dem SwitchBot-Konto und zeigt die Firmware. Getestet ist 0.8, mit höheren Versionen auf eigenes Risiko.
 2. `einrichten.cmd ruecksetzen` setzt den Plug auf Werkszustand. WLAN, Zeitpläne und Schlüssel sind danach gelöscht.
-3. Den Plug innerhalb von etwa 10 Minuten in der App neu hinzufügen. **Ein Firmware-Update ablehnen.** App schließen.
+3. Den Plug innerhalb von etwa 10 Minuten in der App neu hinzufügen. Ein angebotenes Firmware-Update am besten ablehnen. App schließen.
 4. `start.cmd` holt den neuen Schlüssel.
 5. `einrichten.cmd` überträgt die Serverdaten und schaltet um.
 6. **Plug aus- und wieder einstecken.** Vorher verbindet er sich nicht.
@@ -68,7 +68,7 @@ Fehlt im Speicher des Plugs ein bestimmter Eintrag (`lg-connserv`), verwirft die
 ## Bitte beachten
 
 - **`einrichten.cmd zurueck` nur benutzen, wenn du den eigenen MQTT-Server aufgeben willst.** Es löscht auch den Eintrag oben, danach ist die ganze Einrichtung samt App neu nötig.
-- **Kein Firmware-Update.** Version 0.11 hat laut Code denselben Fehler, ist aber nicht erprobt.
+- **Firmware-Updates möglichst vermeiden**, weil höhere Versionen als 0.8 nicht getestet sind. Version 0.11 verwirft laut Code das CA-Zertifikat genauso, wenn der Eintrag oben fehlt.
 - Laut Code prüft der Plug das Serverzertifikat nicht streng. Das MQTT-Passwort deshalb nirgends sonst verwenden.
 - `schluessel.json` enthält den Bluetooth-Schlüssel im Klartext, wenn du ihn speichern lässt. Die Datei steht in `.gitignore`.
 - `registrieren` war im Test nicht nötig, `reparieren` hat nicht geholfen. Beide sind nur für Versuche da.

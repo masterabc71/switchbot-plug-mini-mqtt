@@ -50,7 +50,8 @@ HOST, PORT, BENUTZER = _k.get("host", ""), _k.get("port", 8883), _k.get("benutze
 OHNE_SERVER = ("ruecksetzen", "zurueck", "status")  # brauchen keine config.json
 # Speichergroessen fuer 'reparieren'. Keine ist ein Vielfaches von 192, siehe halte_speicher.
 PROBEN = (671, 1535, 1100, 577)
-FIRMWARE = 0.8  # nur fuer diese Version sind die Schreibbefehle untersucht
+FIRMWARE = 0.8  # damit getestet, bei anderen Versionen erscheint nur ein Hinweis
+_gemeldet = set()  # Firmware-Hinweis nur einmal je Version zeigen
 THEMEN = [("$aws/rules/#", 0), ("switchlink/#", 0)]
 BLOCK = 12  # groessere Bloecke koennten den Puffer im Plug ueberschreiben
 
@@ -163,8 +164,11 @@ async def pruefe_firmware(plug) -> None:
     d = await sende(plug, "570f7181", "Grunddaten")
     if len(d) < 17:
         raise Fehler("Grunddaten: Antwort zu kurz")
-    if d[16] / 10 != FIRMWARE:
-        raise Fehler(f"Firmware {d[16] / 10} statt {FIRMWARE}: dafuer nicht untersucht, Abbruch")
+    version = d[16] / 10
+    if version != FIRMWARE and version not in _gemeldet:
+        _gemeldet.add(version)
+        print(f"HINWEIS: Der Plug hat Firmware {version}. Getestet ist nur {FIRMWARE}, "
+              "mit anderen Versionen auf eigenes Risiko.")
 
 
 async def richte_ein(plug, ca: bytes, passwort: bytes, frage=input) -> bool:
