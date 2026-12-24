@@ -60,8 +60,8 @@ Copy `config.example.json` to `config.json` and fill it in:
 |---|---|
 | `host` | name or IP address of the MQTT server |
 | `port` | TLS port, usually 8883 |
-| `benutzer` | MQTT user for the plugs |
-| `ca_datei` | file name of the CA certificate |
+| `user` | MQTT user for the plugs |
+| `ca_file` | file name of the CA certificate |
 
 The program asks for the password every time and does not store it.
 
@@ -70,30 +70,28 @@ The program asks for the password every time and does not store it.
 Preferably with nothing connected to the plug. Close the SwitchBot app while running the programs, otherwise it blocks the Bluetooth connection.
 
 1. `start.cmd` fetches the Bluetooth key from your SwitchBot account and shows the firmware version. 0.8 has been tested, use higher versions at your own risk.
-2. `einrichten.cmd ruecksetzen` resets the plug to factory settings. Wi-Fi, schedules and keys are deleted.
+2. `setup.cmd factory-reset` resets the plug to factory settings. Wi-Fi, schedules and keys are deleted.
 3. Add the plug to the app again within about 10 minutes. If a firmware update is offered, it is best to decline it. Close the app.
 4. `start.cmd` fetches the new key.
-5. `einrichten.cmd` transfers the server data and switches over.
+5. `setup.cmd` transfers the server data and switches over.
 6. **Unplug the plug and plug it back in.** It does not connect before that.
 
-To check the result, `einrichten.cmd mitlesen` shows the messages of the plug. `abfragen`, `ein` and `aus` test measurements and switching.
+To check the result, `setup.cmd listen` shows the messages of the plug. `query`, `on` and `off` test measurements and switching.
 
 To use the plug in Home Assistant, now install the [integration](https://github.com/masterabc71/switchbot-plug-2-mqtt). A plug only announces itself when it powers up. If the integration does not list it, unplug it briefly or enter its Bluetooth MAC manually.
 
 ### Commands
 
-The output of the programs is in English, the command names are German.
-
 | Command | Effect |
 |---|---|
 | `start.cmd` | fetch the key and read the plug, changes nothing on the plug |
-| `einrichten.cmd` | set up: transfer the server data and switch over |
-| `einrichten.cmd ruecksetzen` | factory reset |
-| `einrichten.cmd status` | read the plug via Bluetooth |
-| `einrichten.cmd mitlesen` | listen: show MQTT messages |
-| `einrichten.cmd abfragen` | query switch state and measurements via MQTT |
-| `einrichten.cmd ein` / `aus` | turn on / off via MQTT |
-| `einrichten.cmd zurueck` | delete the server data, see below |
+| `setup.cmd` | transfer the server data and switch over |
+| `setup.cmd factory-reset` | factory reset |
+| `setup.cmd status` | read the plug via Bluetooth |
+| `setup.cmd listen` | show MQTT messages |
+| `setup.cmd query` | query switch state and measurements via MQTT |
+| `setup.cmd on` / `off` | turn on / off via MQTT |
+| `setup.cmd revert` | delete the server data, see below |
 
 ### Why the factory reset is necessary
 
@@ -101,11 +99,11 @@ If a certain entry (`lg-connserv`) is missing from the plug's memory, the firmwa
 
 ## Please note
 
-- **Only use `einrichten.cmd zurueck` if you want to stop using your own MQTT server.** It also deletes the entry mentioned above, so the whole setup including the app is needed again.
+- **Only use `setup.cmd revert` if you want to stop using your own MQTT server.** It also deletes the entry mentioned above, so the whole setup including the app is needed again.
 - **Avoid firmware updates if possible**, because versions higher than 0.8 have not been tested. According to the code, version 0.11 discards the CA certificate in the same way if the entry above is missing.
 - According to the code, the plug does not check the server certificate strictly. Do not use the MQTT password anywhere else.
-- `schluessel.json` contains the Bluetooth key in plain text if you choose to save it. The file is listed in `.gitignore`.
-- `registrieren` was not needed in testing, and `reparieren` did not help. Both are only there for experiments.
+- `keys.json` contains the Bluetooth key in plain text if you choose to save it. The file is listed in `.gitignore`.
+- `register` was not needed in testing, and `repair` did not help. Both are only there for experiments.
 
 ## Protocol
 

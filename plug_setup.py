@@ -1,14 +1,14 @@
 """Switches a SwitchBot Plug Mini (EU) to your own MQTT server.
 
-  einrichten   set up: transfer and verify the server data, switch over after confirmation
-  registrieren register: one-time MQTT registration by this PC instead of SwitchBot
-  reparieren   repair: experiment, did not help in testing, see README
-  zurueck      revert: delete the server data. The whole setup including the app is needed again
-  ruecksetzen  factory reset, the plug must then be added to the SwitchBot app again
-  status       read only
-  mitlesen     listen: show the MQTT messages of the plugs
-  ein, aus     on, off: switch the plug via MQTT
-  abfragen     query: read switch state and measurements via MQTT
+  setup          transfer and verify the server data, switch over after confirmation
+  register       one-time MQTT registration by this PC instead of SwitchBot
+  repair         experiment, did not help in testing, see README
+  revert         delete the server data. The whole setup including the app is needed again
+  factory-reset  the plug must then be added to the SwitchBot app again
+  status         read only
+  listen         show the MQTT messages of the plugs
+  on, off        switch the plug via MQTT
+  query          read switch state and measurements via MQTT
 """
 import argparse
 import asyncio
@@ -38,17 +38,17 @@ import plug_test
 ORDNER = Path(__file__).resolve().parent
 KONFIG = ORDNER / "config.json"  # template: config.example.json
 _k = json.loads(KONFIG.read_text("utf-8")) if KONFIG.exists() else {}
-CA_DATEI = ORDNER / _k.get("ca_datei", "ca.crt")
+CA_DATEI = ORDNER / _k.get("ca_file", "ca.crt")
 CA_MAX = 1536  # firmware limit
-MITSCHNITT = ORDNER / "mqtt_mitschnitt.txt"
+MITSCHNITT = ORDNER / "mqtt_log.txt"
 IDS = ORDNER / "plug_ids.json"  # IDs assigned by this program, not secret
-ALTE_SCHLUESSEL = ORDNER / "schluessel_alt.json"  # invalid after 'ruecksetzen'
+ALTE_SCHLUESSEL = ORDNER / "old_keys.json"  # invalid after 'factory-reset'
 REG_PORT = 18080  # web server on this PC, only during registration
-OHNE_AUSWAHL = ("mitlesen",)  # shows the messages of all plugs
-UEBER_MQTT = ("ein", "aus", "abfragen")
-HOST, PORT, BENUTZER = _k.get("host", ""), _k.get("port", 8883), _k.get("benutzer", "")
-OHNE_SERVER = ("ruecksetzen", "zurueck", "status")  # do not need config.json
-# Memory sizes for 'reparieren'. None is a multiple of 192, see halte_speicher.
+OHNE_AUSWAHL = ("listen",)  # shows the messages of all plugs
+UEBER_MQTT = ("on", "off", "query")
+HOST, PORT, BENUTZER = _k.get("host", ""), _k.get("port", 8883), _k.get("user", "")
+OHNE_SERVER = ("factory-reset", "revert", "status")  # do not need config.json
+# Memory sizes for 'repair'. None is a multiple of 192, see halte_speicher.
 PROBEN = (671, 1535, 1100, 577)
 FIRMWARE = 0.8  # tested version, other versions only trigger a notice
 _gemeldet = set()  # show the firmware notice only once per version
@@ -177,7 +177,7 @@ async def richte_ein(plug, ca: bytes, passwort: bytes, frage=input) -> bool:
     if modus not in (0x00, 0x20):
         raise PlugError(f"Unexpected initial mode 0x{modus:02x}, aborting")
     if modus == 0x20:
-        raise PlugError("The plug already uses your own server. To change it, run 'zurueck' first.")
+        raise PlugError("The plug already uses your own server. To change it, run 'revert' first.")
     host = HOST.encode()
     print("Transferring server data (not switching over yet) ...")
     await mit_wiederholung("CA certificate", lambda: setze_ca(plug, ca))
@@ -186,11 +186,11 @@ async def richte_ein(plug, ca: bytes, passwort: bytes, frage=input) -> bool:
     await mit_wiederholung("Password", lambda: setze_text(plug, "9c", "9d", passwort, "Password"))
 
     print("\nNext step: switching over. After that, the SwitchBot cloud and remote access by app")
-    print("will probably stop working for this plug. 'zurueck' means doing the whole setup again, including the app.")
+    print("will probably stop working for this plug. 'revert' means doing the whole setup again, including the app.")
     antwort = await asyncio.to_thread(frage, "Switch over? Type YES to confirm: ")
     if antwort.strip() != "YES":
         print("Not switched over. The server data stays unused in the plug,")
-        print("'einrichten.cmd zurueck' deletes it.")
+        print("'setup.cmd revert' deletes it.")
         return False
     d = bytes(await plug._send_command("570f0c20") or b"")
     if d[:1] != b"\x01":
@@ -228,7 +228,7 @@ def pruefe_konfig() -> None:
     if not HOST or not BENUTZER:
         raise PlugError("config.json is missing or incomplete. Template: config.example.json")
     if len(HOST.encode()) > 96 or "/" in HOST or not 1 <= len(BENUTZER.encode()) <= 64:
-        raise PlugError("config.json: host must be a plain name or IP (max. 96 bytes), benutzer max. 64 bytes")
+        raise PlugError("config.json: host must be a plain name or IP (max. 96 bytes), user max. 64 bytes")
     if not isinstance(PORT, int) or not 1 <= PORT <= 65535:
         raise PlugError("config.json: port must be a number from 1 to 65535")
 
@@ -289,7 +289,7 @@ def lies_mit(passwort: str, minuten: float) -> int:
     finally:
         c.loop_stop()
         c.disconnect()
-    print(f"{anzahl} messages" + (", saved to mqtt_mitschnitt.txt" if anzahl else ""))
+    print(f"{anzahl} messages" + (", saved to mqtt_log.txt" if anzahl else ""))
     return anzahl
 
 
@@ -328,7 +328,7 @@ def finde_id(mac: str) -> str:
         if len(menge) == 1:
             return menge.pop()
     if not alle:
-        raise PlugError("No message from this plug yet. Run 'einrichten.cmd mitlesen' first.")
+        raise PlugError("No message from this plug yet. Run 'setup.cmd listen' first.")
     raise PlugError(f"Several IDs in the message log: {', '.join(sorted(alle))}. Please choose one with --id.")
 
 
@@ -409,8 +409,8 @@ class MqttPlug:
 def ueber_mqtt(aktion: str, passwort: str, adresse: str, geraete_id: str, alle: float, minuten: float) -> None:
     with MqttPlug(passwort, adresse, geraete_id) as plug:
         print(f"Plug {adresse}, ID {geraete_id}")
-        if aktion != "abfragen":
-            plug.schalte(aktion == "ein")
+        if aktion != "query":
+            plug.schalte(aktion == "on")
             return
         ende = time.monotonic() + minuten * 60
         while True:
@@ -537,7 +537,7 @@ async def setze_reg_kennwort(plug, kennwort: str) -> None:
 async def registriere(plug, server: RegServer, frage=input) -> bool:
     await pruefe_firmware(plug)
     if await lies_modus(plug) != 0x20:
-        raise PlugError("The plug has not been switched to your own server. Run 'einrichten' first.")
+        raise PlugError("The plug has not been switched to your own server. Run 'setup' first.")
     print("\nThe plug will now fetch its certificate and ID once from this PC, not from SwitchBot.")
     print("An existing SwitchBot registration will be replaced.")
     antwort = await asyncio.to_thread(frage, "Register? Type YES to confirm: ")
@@ -579,7 +579,7 @@ def registrierung(adresse: str, passwort: str, warten_http: float = 180, warten_
     with RegServer(eigene_ip(), mac, geraete_id) as server:
         print(f"Web server on this PC: {server.url}")
         print("If Windows asks: allow access on private networks.")
-        if not asyncio.run((funk or bluetooth)("registrieren", adresse, b"", "", server)):
+        if not asyncio.run((funk or bluetooth)("register", adresse, b"", "", server)):
             return
         print("Waiting for the plug to fetch the certificate ...")
         if not server.abgeholt.wait(warten_http):
@@ -644,7 +644,7 @@ def lege_schluessel_ab(adresse: str) -> None:
 
 
 def ruecksetzen(adresse: str, funk=None, gilt=None, pause: float = 8) -> None:
-    if not asyncio.run((funk or bluetooth)("ruecksetzen", adresse, b"", "")):
+    if not asyncio.run((funk or bluetooth)("factory-reset", adresse, b"", "")):
         return
     print("Checking whether the old key is still valid ...")
     time.sleep(pause)
@@ -658,7 +658,7 @@ def ruecksetzen(adresse: str, funk=None, gilt=None, pause: float = 8) -> None:
     print("\nNext steps:")
     print("  1. Add the plug to the SwitchBot app again within 10 minutes, then close the app")
     print("  2. start.cmd (fetches the new key, answer y to save it)")
-    print("  3. einrichten.cmd")
+    print("  3. setup.cmd")
 
 
 def baue_fuellung(groesse: int) -> bytes:
@@ -738,7 +738,7 @@ def repariere(adresse: str, passwort: str, frage=input, funk=None, warten_http: 
         print(f"\n--- Attempt {nr} of {len(PROBEN)} ---")
 
         async def ueber_funk(_aktion, adr, ca, pw, server):
-            return await (funk or bluetooth)("reparieren", adr, ca, pw, server, groesse)
+            return await (funk or bluetooth)("repair", adr, ca, pw, server, groesse)
 
         try:
             registrierung(adresse, passwort, warten_http, warten_mqtt, ueber_funk)
@@ -762,17 +762,17 @@ async def bluetooth(aktion: str, adresse: str, ca: bytes, passwort: str, server=
     try:
         if aktion == "status":
             return await plug_test.pruefe(plug)
-        if aktion == "zurueck":
+        if aktion == "revert":
             if input(f"Revert {adresse}? Type YES to confirm: ").strip() != "YES":
                 print("Nothing changed.")
                 return False
             await setze_zurueck(plug)
             return True
-        if aktion == "ruecksetzen":
+        if aktion == "factory-reset":
             return await werksreset(plug)
-        if aktion == "registrieren":
+        if aktion == "register":
             return await registriere(plug, server)
-        if aktion == "reparieren":
+        if aktion == "repair":
             await pruefe_firmware(plug)
             await mit_wiederholung("Occupy memory", lambda: halte_speicher(plug, groesse))
             return await registriere(plug, server, lambda _: "YES")
@@ -787,7 +787,7 @@ def waehle_adresse(aktion: str) -> str:
         datei = plug_test.SCHLUESSELDATEI
         bekannt = sorted(json.loads(datei.read_text("utf-8"))) if datei.exists() else []
         if not bekannt:
-            raise PlugError("No known plug yet. Run start.cmd first or use --adresse.")
+            raise PlugError("No known plug yet. Run start.cmd first or use --address.")
         print("\nWhich plug?")
         for nr, adresse in enumerate(bekannt, 1):
             print(f"  {nr} = {adresse}")
@@ -805,48 +805,48 @@ def waehle_adresse(aktion: str) -> str:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("aktion", choices=["einrichten", "registrieren", "reparieren", "zurueck", "ruecksetzen", "status", "mitlesen", "ein", "aus", "abfragen"])
-    p.add_argument("--adresse", help="Bluetooth MAC, the program asks if omitted")
-    p.add_argument("--minuten", type=float, default=15, help="duration in minutes for mitlesen and abfragen --alle")
-    p.add_argument("--id", help="SwitchBot ID for ein, aus, abfragen (default: from the message log)")
-    p.add_argument("--alle", type=float, default=0, help="repeat abfragen every x seconds, at least 5")
+    p.add_argument("action", choices=["setup", "register", "repair", "revert", "factory-reset", "status", "listen", "on", "off", "query"])
+    p.add_argument("--address", help="Bluetooth MAC, the program asks if omitted")
+    p.add_argument("--minutes", type=float, default=15, help="duration in minutes for listen and query --interval")
+    p.add_argument("--id", help="SwitchBot ID for on, off, query (default: from the message log)")
+    p.add_argument("--interval", type=float, default=0, help="repeat query every x seconds, at least 5")
     a = p.parse_args()
-    if a.adresse and not re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", a.adresse):
-        p.error("--adresse must look like this: AA:BB:CC:DD:EE:FF")
+    if a.address and not re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", a.address):
+        p.error("--address must look like this: AA:BB:CC:DD:EE:FF")
     if a.id and not re.fullmatch(r"[\w.:-]+", a.id):
         p.error("--id contains invalid characters")
-    if a.alle and a.alle < 5:
-        p.error("--alle must be at least 5")
-    if a.aktion not in OHNE_SERVER:
+    if a.interval and a.interval < 5:
+        p.error("--interval must be at least 5")
+    if a.action not in OHNE_SERVER:
         pruefe_konfig()
-    if not a.adresse and a.aktion not in OHNE_AUSWAHL:
-        a.adresse = waehle_adresse(a.aktion)
-    if a.aktion in UEBER_MQTT:
+    if not a.address and a.action not in OHNE_AUSWAHL:
+        a.address = waehle_adresse(a.action)
+    if a.action in UEBER_MQTT:
         lies_ca()
-        geraete_id = a.id or finde_id(a.adresse.replace(":", ""))
-        ueber_mqtt(a.aktion, frage_passwort(), a.adresse.upper(), geraete_id, a.alle, a.minuten)
+        geraete_id = a.id or finde_id(a.address.replace(":", ""))
+        ueber_mqtt(a.action, frage_passwort(), a.address.upper(), geraete_id, a.interval, a.minutes)
         return 0
-    if a.aktion == "ruecksetzen":
-        ruecksetzen(a.adresse.upper())
+    if a.action == "factory-reset":
+        ruecksetzen(a.address.upper())
         return 0
     ca, passwort = b"", ""
-    if a.aktion in ("einrichten", "registrieren", "reparieren", "mitlesen"):
+    if a.action in ("setup", "register", "repair", "listen"):
         ca = lies_ca()
         passwort = frage_passwort()
         pruefe_mqtt(passwort)
-    if a.aktion == "mitlesen":
-        lies_mit(passwort, a.minuten)
+    if a.action == "listen":
+        lies_mit(passwort, a.minutes)
         return 0
-    if a.aktion == "registrieren":
-        registrierung(a.adresse.upper(), passwort)
+    if a.action == "register":
+        registrierung(a.address.upper(), passwort)
         return 0
-    if a.aktion == "reparieren":
-        repariere(a.adresse.upper(), passwort)
+    if a.action == "repair":
+        repariere(a.address.upper(), passwort)
         return 0
-    ok = asyncio.run(bluetooth(a.aktion, a.adresse.upper(), ca, passwort))
-    if ok and a.aktion == "einrichten":
+    ok = asyncio.run(bluetooth(a.action, a.address.upper(), ca, passwort))
+    if ok and a.action == "setup":
         print("\nNow unplug the plug for 10 seconds and plug it back in.")
-        lies_mit(passwort, a.minuten)
+        lies_mit(passwort, a.minutes)
     return 0
 
 

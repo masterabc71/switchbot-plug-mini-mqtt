@@ -1,6 +1,6 @@
 {
   "host": "192.168.1.10",
   "port": 8883,
-  "benutzer": "switchbot",
-  "ca_datei": "ca.crt"
+  "user": "switchbot",
+  "ca_file": "ca.crt"
 }

@@ -61,30 +61,30 @@ openssl x509 -req -in mqtt.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 36
 Am besten ohne angeschlossenes Gerät. Die SwitchBot-App dabei schließen, sonst blockiert sie die Bluetooth-Verbindung.
 
 1. `start.cmd` holt den Bluetooth-Schlüssel aus dem SwitchBot-Konto und zeigt die Firmware. Getestet ist 0.8, mit höheren Versionen auf eigenes Risiko.
-2. `einrichten.cmd ruecksetzen` setzt den Plug auf Werkszustand. WLAN, Zeitpläne und Schlüssel sind danach gelöscht.
+2. `setup.cmd factory-reset` setzt den Plug auf Werkszustand. WLAN, Zeitpläne und Schlüssel sind danach gelöscht.
 3. Den Plug innerhalb von etwa 10 Minuten in der App neu hinzufügen. Ein angebotenes Firmware-Update am besten ablehnen. App schließen.
 4. `start.cmd` holt den neuen Schlüssel.
-5. `einrichten.cmd` überträgt die Serverdaten und schaltet um.
+5. `setup.cmd` überträgt die Serverdaten und schaltet um.
 6. **Plug aus- und wieder einstecken.** Vorher verbindet er sich nicht.
 
-Zur Kontrolle zeigt `einrichten.cmd mitlesen` die Meldungen des Plugs. `abfragen`, `ein` und `aus` testen Messwerte und Schalten.
+Zur Kontrolle zeigt `setup.cmd listen` die Meldungen des Plugs. `query`, `on` und `off` testen Messwerte und Schalten.
 
 Für Home Assistant danach die [Integration](https://github.com/masterabc71/switchbot-plug-2-mqtt/blob/main/README.de.md) installieren. Ein Plug meldet sich nur beim Einschalten. Zeigt die Integration ihn nicht an, kurz aus- und wieder einstecken oder die Bluetooth-MAC von Hand eingeben.
 
 ### Befehle
 
-Die Ausgaben der Programme sind englisch, die Befehle deutsch. Rückfragen bestätigst du mit `YES` oder `RESET`, das Speichern des Schlüssels mit `y`.
+Die Ausgaben der Programme sind englisch. Rückfragen bestätigst du mit `YES` oder `RESET`, das Speichern des Schlüssels mit `y`.
 
 | Befehl | Wirkung |
 |---|---|
 | `start.cmd` | Schlüssel holen und Plug auslesen, ändert nichts am Plug |
-| `einrichten.cmd` | Serverdaten übertragen und umschalten |
-| `einrichten.cmd ruecksetzen` | Werkszustand |
-| `einrichten.cmd status` | Plug über Bluetooth auslesen |
-| `einrichten.cmd mitlesen` | MQTT-Meldungen anzeigen |
-| `einrichten.cmd abfragen` | Schaltzustand und Messwerte über MQTT |
-| `einrichten.cmd ein` / `aus` | über MQTT schalten |
-| `einrichten.cmd zurueck` | Serverdaten löschen, siehe unten |
+| `setup.cmd` | Serverdaten übertragen und umschalten |
+| `setup.cmd factory-reset` | Werkszustand |
+| `setup.cmd status` | Plug über Bluetooth auslesen |
+| `setup.cmd listen` | MQTT-Meldungen anzeigen |
+| `setup.cmd query` | Schaltzustand und Messwerte über MQTT |
+| `setup.cmd on` / `off` | über MQTT schalten |
+| `setup.cmd revert` | Serverdaten löschen, siehe unten |
 
 ### Warum das Zurücksetzen nötig ist
 
@@ -92,11 +92,11 @@ Fehlt im Speicher des Plugs ein bestimmter Eintrag (`lg-connserv`), verwirft die
 
 ## Bitte beachten
 
-- **`einrichten.cmd zurueck` nur benutzen, wenn du den eigenen MQTT-Server aufgeben willst.** Es löscht auch den Eintrag oben, danach ist die ganze Einrichtung samt App neu nötig.
+- **`setup.cmd revert` nur benutzen, wenn du den eigenen MQTT-Server aufgeben willst.** Es löscht auch den Eintrag oben, danach ist die ganze Einrichtung samt App neu nötig.
 - **Firmware-Updates möglichst vermeiden**, weil höhere Versionen als 0.8 nicht getestet sind. Version 0.11 verwirft laut Code das CA-Zertifikat genauso, wenn der Eintrag oben fehlt.
 - Laut Code prüft der Plug das Serverzertifikat nicht streng. Das MQTT-Passwort deshalb nirgends sonst verwenden.
-- `schluessel.json` enthält den Bluetooth-Schlüssel im Klartext, wenn du ihn speichern lässt. Die Datei steht in `.gitignore`.
-- `registrieren` war im Test nicht nötig, `reparieren` hat nicht geholfen. Beide sind nur für Versuche da.
+- `keys.json` enthält den Bluetooth-Schlüssel im Klartext, wenn du ihn speichern lässt. Die Datei steht in `.gitignore`.
+- `register` war im Test nicht nötig, `repair` hat nicht geholfen. Beide sind nur für Versuche da.
 
 ## Protokoll
 

@@ -18,8 +18,8 @@ from switchbot import SwitchbotModel
 from switchbot.devices.relay_switch import SwitchbotRelaySwitch
 
 ORDNER = Path(__file__).resolve().parent
-SCHLUESSELDATEI = ORDNER / "schluessel.json"
-ERGEBNISDATEI = ORDNER / "ergebnis.txt"
+SCHLUESSELDATEI = ORDNER / "keys.json"
+ERGEBNISDATEI = ORDNER / "result.txt"
 HERSTELLER_ID = 2409
 MODELLKENNUNGEN = (0x3F, 0x1F)  # "?" = Plug Mini (EU), 0x1F = the same plug in pairing mode
 
@@ -93,7 +93,7 @@ async def hole_schluessel(adresse: str) -> dict:
         r"[0-9a-fA-F]{32}", k["encryption_key"]
     ):
         raise ValueError("Key ID or key has the wrong format.")
-    if input("Save the key in plain text in schluessel.json? [y/N]: ").strip().lower() == "y":
+    if input("Save the key in plain text in keys.json? [y/N]: ").strip().lower() == "y":
         alle[adresse] = k
         SCHLUESSELDATEI.write_text(json.dumps(alle, indent=2), "utf-8")
     return k
@@ -162,24 +162,24 @@ def waehle(plugs: dict, alle: bool = True) -> dict:
 
 async def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--nur-suchen", action="store_true", help="only list plugs")
-    p.add_argument("--sekunden", type=float, default=15, help="search duration in seconds")
-    p.add_argument("--adresse", help="only use this plug, e.g. AA:BB:CC:DD:EE:FF")
+    p.add_argument("--scan-only", action="store_true", help="only list plugs")
+    p.add_argument("--seconds", type=float, default=15, help="search duration in seconds")
+    p.add_argument("--address", help="only use this plug, e.g. AA:BB:CC:DD:EE:FF")
     arg = p.parse_args()
 
-    plugs = await suche(arg.sekunden)
+    plugs = await suche(arg.seconds)
     if not plugs:
         print("No Plug Mini (EU) found. Move closer and close the SwitchBot app.")
         return 1
-    if arg.nur_suchen or len(plugs) == 1 or arg.adresse:
+    if arg.scan_only or len(plugs) == 1 or arg.address:
         for adresse, (_, rssi) in plugs.items():
             print(f"  found: {adresse} (Signal {rssi} dBm)")
-    if arg.nur_suchen:
+    if arg.scan_only:
         return 0
-    if arg.adresse:
-        plugs = {a: v for a, v in plugs.items() if a == arg.adresse.upper()}
+    if arg.address:
+        plugs = {a: v for a, v in plugs.items() if a == arg.address.upper()}
         if not plugs:
-            print(f"{arg.adresse} was not found. Move closer and close the SwitchBot app.")
+            print(f"{arg.address} was not found. Move closer and close the SwitchBot app.")
             return 1
     elif len(plugs) > 1:
         plugs = waehle(plugs)
@@ -201,7 +201,7 @@ async def main() -> int:
             if plug:
                 await plug._execute_forced_disconnect()
     ERGEBNISDATEI.write_text("\n".join(zeilen).strip() + "\n", "utf-8")
-    print("\nSaved to ergebnis.txt (without key and password).")
+    print("\nSaved to result.txt (without key and password).")
     return 0 if ok else 1
 
 

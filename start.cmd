@@ -1,14 +1,14 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist ".venv\bereit" (
+if not exist ".venv\ready" (
   echo Setting up the environment, this takes a moment the first time ...
-  py -m venv .venv || goto fehler
-  ".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt || goto fehler
-  echo ok> ".venv\bereit"
+  py -m venv .venv || goto failed
+  ".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt || goto failed
+  echo ok> ".venv\ready"
 )
 ".venv\Scripts\python.exe" plug_test.py %*
 exit /b %errorlevel%
-:fehler
+:failed
 echo Setup failed.
 exit /b 1

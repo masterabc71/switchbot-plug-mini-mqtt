@@ -1,4 +1,6 @@
 # Credentials and device keys, never upload
+keys*.json
+old_keys*.json
 schluessel*.json
 config.json
 *.crt
@@ -6,8 +8,8 @@ config.json
 *.pem
 
 # Local results containing device addresses
-ergebnis.txt
-mqtt_mitschnitt.txt
+result.txt
+mqtt_log.txt
 plug_ids.json
 
 # SwitchBot firmware, protected by copyright
