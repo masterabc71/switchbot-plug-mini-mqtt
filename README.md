@@ -75,3 +75,7 @@ Laufen ohne Bluetooth, Netzwerk und Plug:
 ```powershell
 .venv\Scripts\python.exe -m unittest discover tests
 ```
+
+## Lizenz
+
+[MIT](LICENSE)
