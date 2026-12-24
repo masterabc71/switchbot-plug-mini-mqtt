@@ -14,6 +14,12 @@ The plug has a built-in, undocumented mode for this. The programs in this reposi
 - Tested: switching over to MQTT, turning the plug on and off, measurements, setting the power-on behaviour, LED indicator.
 - Not tested yet: long-term operation, accuracy of the measurements, whether Matter still works afterwards.
 
+## Home Assistant
+
+The matching integration is a separate project: **[Switchbot Plug 2 MQTT](https://github.com/masterabc71/switchbot-plug-2-mqtt)**. It provides the switch, the measurements and the settings for power-on behaviour and LED in Home Assistant.
+
+This project connects the plug to your MQTT server, the integration then brings it into Home Assistant. So do the [setup](#setup) here first.
+
 ## Requirements
 
 - Windows PC with Bluetooth, close to the plug
@@ -71,6 +77,8 @@ Preferably with nothing connected to the plug. Close the SwitchBot app while run
 6. **Unplug the plug and plug it back in.** It does not connect before that.
 
 To check the result, `einrichten.cmd mitlesen` shows the messages of the plug. `abfragen`, `ein` and `aus` test measurements and switching.
+
+To use the plug in Home Assistant, now install the [integration](https://github.com/masterabc71/switchbot-plug-2-mqtt). A plug only announces itself when it powers up. If the integration does not list it, unplug it briefly or enter its Bluetooth MAC manually.
 
 ### Commands
 

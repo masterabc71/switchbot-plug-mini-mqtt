@@ -14,6 +14,12 @@ Der Plug hat dafür einen eingebauten, nicht dokumentierten Modus. Die Programme
 - Geprüft: Umschalten, Schalten, Messwerte, Verhalten nach Stromausfall einstellen, LED-Anzeige.
 - Noch nicht geprüft: Dauerbetrieb über längere Zeit, Genauigkeit der Messwerte, ob Matter danach noch funktioniert.
 
+## Home Assistant
+
+Die passende Integration ist ein eigenes Projekt: **[Switchbot Plug 2 MQTT](https://github.com/masterabc71/switchbot-plug-2-mqtt/blob/main/README.de.md)**. Sie bringt Schalter, Messwerte und die Einstellungen für Stromausfall und LED in Home Assistant.
+
+Dieses Projekt verbindet den Plug mit deinem MQTT-Server, die Integration holt ihn danach in Home Assistant. Also zuerst hier die [Einrichtung](#einrichtung) machen.
+
 ## Voraussetzungen
 
 - Windows-PC mit Bluetooth, nah am Plug
@@ -62,6 +68,8 @@ Am besten ohne angeschlossenes Gerät. Die SwitchBot-App dabei schließen, sonst
 6. **Plug aus- und wieder einstecken.** Vorher verbindet er sich nicht.
 
 Zur Kontrolle zeigt `einrichten.cmd mitlesen` die Meldungen des Plugs. `abfragen`, `ein` und `aus` testen Messwerte und Schalten.
+
+Für Home Assistant danach die [Integration](https://github.com/masterabc71/switchbot-plug-2-mqtt/blob/main/README.de.md) installieren. Ein Plug meldet sich nur beim Einschalten. Zeigt die Integration ihn nicht an, kurz aus- und wieder einstecken oder die Bluetooth-MAC von Hand eingeben.
 
 ### Befehle
 
