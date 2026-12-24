@@ -14,9 +14,18 @@ Der Plug hat dafür einen eingebauten, nicht dokumentierten Modus. Die Programme
 
 ## Voraussetzungen
 
-- Windows mit Python und Bluetooth, nah am Plug
+- Windows-PC mit Bluetooth, nah am Plug
+- **Python 3.11 oder neuer**, mit dem Python-Launcher `py`. Ältere Versionen gehen nicht, weil PySwitchbot 3.15.1 mindestens 3.11 verlangt.
 - MQTT-Server mit TLS, zum Beispiel Mosquitto, und ein eigener Benutzer für die Plugs
 - SwitchBot-App und SwitchBot-Konto, nur für die Einrichtung
+
+### Getestete Python-Versionen
+
+| Python | Installation und Tests ohne Plug | Mit echtem Plug |
+|---|---|---|
+| 3.11.9 | ja | nein |
+| 3.14.11 | ja | nein |
+| 3.15.3 | ja | ja |
 
 ## Vorbereitung
 
