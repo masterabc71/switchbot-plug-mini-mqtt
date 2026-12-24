@@ -1,4 +1,4 @@
-"""Tests ohne Bluetooth, ohne Netzwerk und ohne echten Plug: python -m unittest discover tests"""
+"""Tests without Bluetooth, network or a real plug: python -m unittest discover tests"""
 import asyncio
 import contextlib
 import io
@@ -52,8 +52,8 @@ class Bluetooth(unittest.TestCase):
             with (mock.patch.object(e, "sende", mock.AsyncMock(return_value=daten)),
                   mock.patch.object(e, "_gemeldet", set()), contextlib.redirect_stdout(ausgabe)):
                 asyncio.run(e.pruefe_firmware(None))
-                asyncio.run(e.pruefe_firmware(None))  # zweiter Aufruf meldet nichts mehr
-            self.assertEqual(ausgabe.getvalue().count("HINWEIS"), erwartet)
+                asyncio.run(e.pruefe_firmware(None))  # the second call prints nothing
+            self.assertEqual(ausgabe.getvalue().count("NOTICE"), erwartet)
 
 
 class Dateien(unittest.TestCase):
@@ -67,16 +67,16 @@ class Dateien(unittest.TestCase):
         datei.write_text(f"10:00:00 switchlink/{MAC}/link_to_app\n    {MAC}\n", "utf-8")
         with mock.patch.multiple(e, MITSCHNITT=datei, IDS=self.ordner / "ids.json"):
             self.assertEqual(e.finde_id(MAC), MAC)
-            with self.assertRaises(e.Fehler):
+            with self.assertRaises(e.PlugError):
                 e.finde_id("001122334455")
 
     def test_ca_pruefung(self):
         ca = self.ordner / "ca.crt"
         with mock.patch.object(e, "CA_DATEI", ca):
-            for inhalt in (None, b"kein Zertifikat", b"x" * 1537):
+            for inhalt in (None, b"not a certificate", b"x" * 1537):
                 if inhalt is not None:
                     ca.write_bytes(inhalt)
-                with self.assertRaises(e.Fehler):
+                with self.assertRaises(e.PlugError):
                     e.lies_ca()
 
     def test_konfig_pruefung(self):
@@ -87,7 +87,7 @@ class Dateien(unittest.TestCase):
                 if gut:
                     e.pruefe_konfig()
                 else:
-                    self.assertRaises(e.Fehler, e.pruefe_konfig)
+                    self.assertRaises(e.PlugError, e.pruefe_konfig)
 
 
 if __name__ == "__main__":

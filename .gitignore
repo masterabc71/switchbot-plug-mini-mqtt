@@ -1,16 +1,16 @@
-# Zugangsdaten und Geraeteschluessel, niemals hochladen
+# Credentials and device keys, never upload
 schluessel*.json
 config.json
 *.crt
 *.key
 *.pem
 
-# Lokale Ergebnisse mit Geraeteadressen
+# Local results containing device addresses
 ergebnis.txt
 mqtt_mitschnitt.txt
 plug_ids.json
 
-# SwitchBot-Firmware, urheberrechtlich geschuetzt
+# SwitchBot firmware, protected by copyright
 *.bin
 
 .venv/

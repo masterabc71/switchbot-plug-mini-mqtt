@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 if not exist ".venv\bereit" (
-  echo Bitte zuerst start.cmd ausfuehren.
+  echo Please run start.cmd first.
   exit /b 1
 )
 if "%~1"=="" (

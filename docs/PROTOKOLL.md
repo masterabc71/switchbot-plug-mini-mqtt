@@ -1,5 +1,7 @@
 # MQTT-Protokoll des Plug Mini (EU), Firmware 0.8
 
+[English](PROTOCOL.md) | **Deutsch**
+
 Ermittelt durch Analyse der Firmware. Die Spalte „Geprüft“ zeigt, was am echten Plug bestätigt ist.
 
 In den Beispielen steht `AABBCCDDEEFF` für die Bluetooth-MAC des Plugs ohne Doppelpunkte. Sie ist nach dem Hinzufügen in der App auch die `<ID>` in den Themen.
